@@ -1,0 +1,8 @@
+{
+  "name": "QLOAX ERP & Management System",
+  "description": "A comprehensive digital solution for a water manufacturing plant including GST invoicing, QC lab management, real-time inventory locking, and multi-role portals.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}
