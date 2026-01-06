@@ -1,10 +1,31 @@
 
 import React, { useState } from 'react';
 import { PRODUCTS } from '../constants';
-import { ShieldCheck, Lock, AlertCircle, TrendingDown } from 'lucide-react';
+import { ShieldCheck, Lock, AlertCircle, TrendingDown, Warehouse } from 'lucide-react';
 
 const InventoryControl: React.FC = () => {
   const [stockState] = useState(PRODUCTS);
+  const [showAddStorageForm, setShowAddStorageForm] = useState(false);
+  const [storageLocations, setStorageLocations] = useState<any[]>([
+    { id: 1, name: 'Main Warehouse', capacity: 10000, location: 'Industrial Area A' },
+    { id: 2, name: 'Retail Store A Backroom', capacity: 500, location: 'Downtown Store' },
+  ]);
+  const [newStorage, setNewStorage] = useState({ name: '', capacity: 0, location: '' });
+
+  const handleAddStorage = (e: React.FormEvent) => {
+    e.preventDefault();
+    setStorageLocations([...storageLocations, { id: storageLocations.length + 1, ...newStorage }]);
+    setNewStorage({ name: '', capacity: 0, location: '' });
+    setShowAddStorageForm(false);
+  };
+
+  const handleNewStorageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setNewStorage(prev => ({
+      ...prev,
+      [name]: name === 'capacity' ? parseInt(value) : value
+    }));
+  };
 
   return (
     <div className="space-y-8">
@@ -14,6 +35,13 @@ const InventoryControl: React.FC = () => {
           <div className="max-w-md">
             <h2 className="text-4xl font-black mb-4">Real-Time Stock Locking</h2>
             <p className="text-slate-300 leading-relaxed">Prevent over-selling and inventory collisions. When an order is in progress, stock is automatically reserved to ensure fulfillment.</p>
+            <button
+              onClick={() => setShowAddStorageForm(!showAddStorageForm)}
+              className="mt-6 px-6 py-3 bg-white text-red-700 rounded-xl text-lg font-bold shadow-lg hover:bg-gray-100 transition-colors flex items-center gap-2"
+            >
+              <Warehouse size={20} />
+              {showAddStorageForm ? 'Cancel Add Storage' : 'Add New Storage Location'}
+            </button>
           </div>
           <div className="flex gap-4">
             <div className="bg-white/10 backdrop-blur-md p-6 rounded-3xl border border-white/10 text-center">
@@ -25,6 +53,80 @@ const InventoryControl: React.FC = () => {
               <p className="text-3xl font-black">5%</p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {showAddStorageForm && (
+        <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm animate-in fade-in duration-300">
+          <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+            <Warehouse className="text-red-700" size={20} /> Add New Storage Location
+          </h3>
+          <form onSubmit={handleAddStorage} className="space-y-4">
+            <div>
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">Storage Name</label>
+              <input
+                type="text"
+                id="name"
+                name="name"
+                className="mt-1 block w-full pl-3 pr-3 py-2 text-base border-gray-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md"
+                value={newStorage.name}
+                onChange={handleNewStorageChange}
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="capacity" className="block text-sm font-medium text-gray-700 mb-1">Capacity (units)</label>
+              <input
+                type="number"
+                id="capacity"
+                name="capacity"
+                className="mt-1 block w-full pl-3 pr-3 py-2 text-base border-gray-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md"
+                value={newStorage.capacity}
+                onChange={handleNewStorageChange}
+                min="0"
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="location" className="block text-sm font-medium text-gray-700 mb-1">Location</label>
+              <input
+                type="text"
+                id="location"
+                name="location"
+                className="mt-1 block w-full pl-3 pr-3 py-2 text-base border-gray-300 focus:outline-none focus:ring-red-500 focus:border-red-500 sm:text-sm rounded-md"
+                value={newStorage.location}
+                onChange={handleNewStorageChange}
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full px-4 py-2 bg-red-700 text-white rounded-xl text-lg font-bold shadow-lg shadow-red-100 hover:bg-red-800 transition-colors"
+            >
+              Add Storage Location
+            </button>
+          </form>
+        </div>
+      )}
+
+      <div className="bg-white p-8 rounded-3xl border border-gray-100 shadow-sm">
+        <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+          <Warehouse className="text-red-700" size={20} /> Existing Storage Locations
+        </h3>
+        <div className="space-y-4">
+          {storageLocations.length === 0 ? (
+            <p className="text-gray-600">No storage locations added yet.</p>
+          ) : (
+            storageLocations.map(storage => (
+              <div key={storage.id} className="bg-gray-50 p-4 rounded-xl border border-gray-100 flex justify-between items-center">
+                <div>
+                  <p className="font-bold text-gray-900">{storage.name}</p>
+                  <p className="text-sm text-gray-500">Location: {storage.location}</p>
+                </div>
+                <span className="text-sm font-semibold text-red-700">Capacity: {storage.capacity} units</span>
+              </div>
+            ))
+          )}
         </div>
       </div>
 

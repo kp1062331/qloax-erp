@@ -3,9 +3,15 @@ import React, { useState } from 'react';
 import { PRODUCTS, GST_RATE } from '../constants';
 import { Download, FileText, Plus, Trash2 } from 'lucide-react';
 
-const Invoicing: React.FC = () => {
+interface InvoicingProps {
+  setInvoiceData: (data: any) => void;
+  setActiveTab: (tab: string) => void;
+}
+
+const Invoicing: React.FC<InvoicingProps> = ({ setInvoiceData, setActiveTab }) => {
   const [selectedCustomer, setSelectedCustomer] = useState('');
   const [items, setItems] = useState<{ productId: string; quantity: number }[]>([]);
+  const [editableGstRate, setEditableGstRate] = useState<number>(GST_RATE);
 
   const addItem = () => setItems([...items, { productId: PRODUCTS[0].id, quantity: 1 }]);
   const removeItem = (idx: number) => setItems(items.filter((_, i) => i !== idx));
@@ -15,8 +21,8 @@ const Invoicing: React.FC = () => {
     return acc + (p?.basePrice || 0) * item.quantity;
   }, 0);
 
-  const cgst = (subtotal * GST_RATE) / 2;
-  const sgst = (subtotal * GST_RATE) / 2;
+  const cgst = (subtotal * editableGstRate) / 2;
+  const sgst = (subtotal * editableGstRate) / 2;
   const total = subtotal + cgst + sgst;
 
   return (
@@ -114,16 +120,29 @@ const Invoicing: React.FC = () => {
         <div className="bg-slate-900 text-white p-8 rounded-3xl shadow-xl">
           <h4 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-6">Tax Summary</h4>
           <div className="space-y-4">
+            {/* Placeholder for permission checking */}
+            {true && ( // In a real app, replace `true` with a permission check (e.g., user.role === 'owner' || user.role === 'staff')
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-slate-400 uppercase">GST Rate (%)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="w-full bg-slate-800 border-none rounded-xl p-3 focus:ring-2 ring-red-200 outline-none text-white font-mono"
+                  value={(editableGstRate * 100).toFixed(2)}
+                  onChange={(e) => setEditableGstRate(parseFloat(e.target.value) / 100 || 0)}
+                />
+              </div>
+            )}
             <div className="flex justify-between items-center text-slate-300">
               <span>Subtotal</span>
               <span className="font-mono">₹{subtotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>CGST (9%)</span>
+              <span>CGST ({ (editableGstRate * 100 / 2).toFixed(0) }%)</span>
               <span className="font-mono">₹{cgst.toFixed(2)}</span>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span>SGST (9%)</span>
+              <span>SGST ({ (editableGstRate * 100 / 2).toFixed(0) }%)</span>
               <span className="font-mono">₹{sgst.toFixed(2)}</span>
             </div>
             <div className="pt-4 mt-4 border-t border-slate-800 flex justify-between items-end">
@@ -133,7 +152,21 @@ const Invoicing: React.FC = () => {
               </div>
             </div>
           </div>
-          <button className="w-full mt-8 bg-red-700 hover:bg-red-800 py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all">
+          <button 
+            onClick={() => {
+              setInvoiceData({
+                selectedCustomer,
+                items,
+                subtotal,
+                cgst,
+                sgst,
+                total,
+                editableGstRate,
+              });
+              setActiveTab('invoice-pdf');
+            }}
+            className="w-full mt-8 bg-red-700 hover:bg-red-800 py-4 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all"
+          >
             <Download size={20} /> Generate PDF Invoice
           </button>
         </div>

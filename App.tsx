@@ -10,29 +10,58 @@ import InventoryControl from './components/InventoryControl';
 import DeliveryPortal from './components/DeliveryPortal';
 import OrderingSystem from './components/OrderingSystem';
 import ManufacturingPlanning from './components/ManufacturingPlanning';
+import BulkExport from './components/BulkExport';
+import ManualEntry from './components/ManualEntry';
+import OrderConfirmation from './components/OrderConfirmation';
+import InvoicePdfDisplay from './components/InvoicePdfDisplay';
 import { User, Menu, X, ShieldCheck } from 'lucide-react';
 
 const App: React.FC = () => {
   const [currentRole, setCurrentRole] = useState<UserRole>(UserRole.OWNER);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isSidebarOpen, setSidebarOpen] = useState(true);
+  const [invoiceData, setInvoiceData] = useState<any>(null);
+  const [lastPlacedOrder, setLastPlacedOrder] = useState<{ orderId: string; orderTotal: number; cart: Record<string, number> } | null>(null);
+
+  // Custom setActiveTab to handle order confirmation data
+  const handleSetActiveTab = (tab: string, orderDetails: { orderId: string; orderTotal: number; cart: Record<string, number> } | null = null) => {
+    setActiveTab(tab);
+    if (tab === 'order-confirmation' && orderDetails) {
+      setLastPlacedOrder(orderDetails);
+    } else {
+      setLastPlacedOrder(null);
+    }
+  };
 
   // Set default tab on role change, but keep them on dashboard if they have one
   useEffect(() => {
-    setActiveTab('dashboard');
+    handleSetActiveTab('dashboard');
   }, [currentRole]);
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'dashboard': return <Dashboard role={currentRole} setActiveTab={setActiveTab} />;
-      case 'invoicing': return <Invoicing />;
+      case 'dashboard': return <Dashboard role={currentRole} setActiveTab={handleSetActiveTab} />;
+      case 'invoicing': return <Invoicing setInvoiceData={setInvoiceData} setActiveTab={handleSetActiveTab} />;
+      case 'invoice-pdf': return <InvoicePdfDisplay invoiceData={invoiceData} onBack={() => handleSetActiveTab('invoicing')} />;
       case 'qc': return <QCManagement />;
-      case 'orders': return <OrderManagement role={currentRole} />;
+      case 'orders': return <OrderManagement role={currentRole} setActiveTab={handleSetActiveTab} />;
       case 'inventory': return <InventoryControl />;
       case 'delivery': return <DeliveryPortal />;
-      case 'shop': return <OrderingSystem role={currentRole} />;
+      case 'shop': return <OrderingSystem role={currentRole} setActiveTab={handleSetActiveTab} />;
       case 'planning': return <ManufacturingPlanning />;
-      default: return <Dashboard role={currentRole} setActiveTab={setActiveTab} />;
+      case 'bulk-export': return <BulkExport />;
+      case 'manual-entry': return <ManualEntry />;
+      case 'order-confirmation': return lastPlacedOrder ? (
+        <OrderConfirmation 
+          orderId={lastPlacedOrder.orderId} 
+          orderTotal={lastPlacedOrder.orderTotal} 
+          cart={lastPlacedOrder.cart}
+          setActiveTab={handleSetActiveTab} 
+        />
+      ) : (
+        <Dashboard role={currentRole} setActiveTab={handleSetActiveTab} /> // Fallback if no order data
+      );
+      default: return <Dashboard role={currentRole} setActiveTab={handleSetActiveTab} />;
     }
   };
 
